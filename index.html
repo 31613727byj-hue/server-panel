@@ -6,217 +6,447 @@
 <title>服务器监看面板 · byj.cc.cd</title>
 <style>
   :root {
-    --bg: #0d1117;
-    --card: #161b22;
-    --card-border: #30363d;
-    --text: #e6edf3;
-    --muted: #8b949e;
-    --accent: #58a6ff;
-    --green: #3fb950;
-    --red: #f85149;
-    --yellow: #d29922;
-    --gray: #8b949e;
-    --chip: #21262d;
+    --bg: #05070b;
+    --surface: rgba(255, 255, 255, 0.035);
+    --surface-2: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.18);
+    --text: #eef2f6;
+    --muted: #8a94a6;
+    --faint: #5b6572;
+    --accent: #34d399;
+    --accent-soft: rgba(52, 211, 153, 0.12);
+    --accent-border: rgba(52, 211, 153, 0.35);
+    --accent-text: #6ee7b7;
+    --amber: #fbbf24;
+    --amber-dim: rgba(251, 191, 36, 0.09);
+    --amber-border: rgba(251, 191, 36, 0.35);
+    --red: #f87171;
+    --red-dim: rgba(248, 113, 113, 0.12);
+    --red-border: rgba(248, 113, 113, 0.35);
+    --gray: #8a94a6;
+    --radius: 16px;
+    --shadow: 0 10px 32px rgba(0, 0, 0, 0.45);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    --mono: ui-monospace, "SF Mono", "Cascadia Code", Menlo, Consolas, monospace;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
   body {
     background: var(--bg);
     color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
-    padding: 20px;
-    line-height: 1.5;
+    font-family: var(--font);
+    line-height: 1.55;
+    min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
   }
-  .wrap { max-width: 1100px; margin: 0 auto; }
-  header { margin-bottom: 16px; }
-  h1 { font-size: 26px; margin-bottom: 4px; }
-  .sub { color: var(--muted); font-size: 14px; }
-  .banner {
-    margin-top: 12px;
-    padding: 10px 14px;
-    border: 1px solid var(--yellow);
-    border-radius: 8px;
-    background: rgba(210, 153, 34, 0.1);
-    font-size: 14px;
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(720px 420px at 12% -6%, rgba(52, 211, 153, 0.11), transparent 62%),
+      radial-gradient(820px 480px at 88% -10%, rgba(96, 120, 180, 0.12), transparent 62%),
+      radial-gradient(640px 520px at 50% 112%, rgba(52, 211, 153, 0.05), transparent 62%);
   }
-  .banner b { color: var(--yellow); }
-  .stats {
+  ::selection { background: rgba(52, 211, 153, 0.32); }
+  .num, .ip, .lat-value, .stat .value, #clock { font-variant-numeric: tabular-nums; }
+
+  /* ===== 顶栏 ===== */
+  .site-header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    background: rgba(5, 7, 11, 0.72);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+    border-bottom: 1px solid var(--border);
+  }
+  .header-inner {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 14px 24px;
     display: flex;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 16px 0;
+    align-items: center;
+    gap: 16px;
   }
-  .stat {
-    flex: 1;
-    min-width: 140px;
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 10px;
-    padding: 12px 16px;
-  }
-  .stat .label { color: var(--muted); font-size: 13px; }
-  .stat .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
-  .stat .value small { font-size: 13px; font-weight: 400; color: var(--muted); }
-  .toolbar {
+  .brand h1 {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    line-height: 1.2;
     display: flex;
     align-items: center;
     gap: 10px;
-    margin-bottom: 16px;
+  }
+  .brand h1 .logo-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 12px var(--accent);
+    flex-shrink: 0;
+  }
+  .brand .domain {
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: var(--muted);
+    letter-spacing: 0.04em;
+    margin-top: 2px;
+  }
+  .header-right { margin-left: auto; text-align: right; }
+  #clock {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    color: var(--text);
+  }
+  .clock-label {
+    font-size: 11.5px;
+    color: var(--faint);
+    letter-spacing: 0.1em;
+    margin-top: 1px;
+  }
+
+  .wrap { max-width: 1160px; margin: 0 auto; padding: 24px 24px 40px; }
+
+  /* ===== 到期提醒 ===== */
+  .banner {
+    padding: 12px 16px;
+    border: 1px solid var(--amber-border);
+    border-radius: 12px;
+    background: var(--amber-dim);
+    font-size: 13.5px;
+    line-height: 1.6;
+    margin-bottom: 18px;
+  }
+  .banner b { color: var(--amber); font-weight: 700; }
+
+  /* ===== 汇总条 ===== */
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 14px;
+    margin-bottom: 18px;
+  }
+  .stat {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px 20px 16px;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+  }
+  .stat .label {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .stat .value {
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+    line-height: 1.15;
+    margin-top: 6px;
+  }
+  .stat .value small { font-size: 14px; font-weight: 600; color: var(--muted); }
+  .stat .value .unit { font-size: 16px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .stat .sub { font-size: 12.5px; color: var(--muted); margin-top: 4px; }
+  .stat.accent .value { color: var(--accent-text); }
+
+  /* ===== 工具条 ===== */
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 18px;
     flex-wrap: wrap;
   }
   .toolbar .last-check { color: var(--muted); font-size: 13px; }
   button {
-    background: var(--accent);
-    color: #fff;
+    font-family: var(--font);
     border: none;
-    border-radius: 6px;
-    padding: 7px 14px;
+    border-radius: 9px;
+    padding: 8px 16px;
     font-size: 14px;
+    font-weight: 600;
     cursor: pointer;
+    transition: filter 0.15s ease, transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   }
-  button:hover { opacity: 0.85; }
+  button:hover { filter: brightness(1.12); }
+  button:active { transform: scale(0.97); }
+  #refresh-btn {
+    background: var(--accent);
+    color: #04120c;
+    box-shadow: 0 4px 16px rgba(52, 211, 153, 0.28);
+  }
   button.ghost {
-    background: var(--chip);
+    background: var(--surface-2);
     color: var(--text);
-    border: 1px solid var(--card-border);
+    border: 1px solid var(--border);
+    font-weight: 500;
   }
+  button.ghost:hover { border-color: var(--border-strong); }
+
+  /* ===== 节点卡片 ===== */
   .grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
     gap: 16px;
   }
   .card {
-    background: var(--card);
-    border: 1px solid var(--card-border);
-    border-radius: 12px;
-    padding: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    transition: transform 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease;
   }
-  .card-head {
+  .card:hover {
+    transform: translateY(-3px);
+    border-color: var(--border-strong);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+  }
+  .card-top {
     display: flex;
     align-items: center;
     gap: 8px;
-    margin-bottom: 8px;
+    margin-bottom: 10px;
   }
-  .dot {
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--gray);
-    flex-shrink: 0;
-  }
-  .dot.up { background: var(--green); box-shadow: 0 0 6px var(--green); }
-  .dot.down { background: var(--red); box-shadow: 0 0 6px var(--red); }
-  .dot.unknown { background: var(--gray); }
-  .card h2 { font-size: 18px; flex: 1; }
+  .card h2 { font-size: 18px; font-weight: 700; letter-spacing: 0.01em; flex: 1; min-width: 0; }
   .region {
-    font-size: 12px;
+    font-size: 11.5px;
+    font-weight: 600;
     color: var(--muted);
-    background: var(--chip);
-    border-radius: 4px;
-    padding: 2px 6px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    letter-spacing: 0.02em;
+  }
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    border-radius: 999px;
+    padding: 3px 10px;
+    border: 1px solid transparent;
     white-space: nowrap;
   }
+  .pill .pill-dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; flex-shrink: 0; }
+  .pill.up { color: var(--accent-text); background: var(--accent-soft); border-color: var(--accent-border); }
+  .pill.up .pill-dot { animation: pulse 2s ease-out infinite; }
+  .pill.down { color: var(--red); background: var(--red-dim); border-color: var(--red-border); }
+  .pill.unknown { color: var(--gray); background: rgba(138, 148, 166, 0.1); border-color: rgba(138, 148, 166, 0.3); }
+  @keyframes pulse {
+    0% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0.5); }
+    70% { box-shadow: 0 0 0 6px rgba(52, 211, 153, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(52, 211, 153, 0); }
+  }
   .ip {
-    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-    font-size: 14px;
-    color: var(--accent);
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    color: var(--accent-text);
     cursor: pointer;
     word-break: break-all;
+    letter-spacing: 0.02em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: fit-content;
+    max-width: 100%;
   }
-  .ip:hover { text-decoration: underline; }
-  .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 3px 0; }
-  .row .k { color: var(--muted); flex-shrink: 0; }
-  .row .v { text-align: right; }
-  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
-  .chip {
-    font-size: 12px;
-    background: var(--chip);
-    border: 1px solid var(--card-border);
-    border-radius: 20px;
-    padding: 3px 10px;
+  .ip:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .ip .copy-hint {
+    font-family: var(--font);
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 1px 6px;
+    letter-spacing: 0.04em;
   }
-  .chip b { color: var(--text); }
+
+  /* 延迟 hero */
+  .lat-hero {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 16px 0 8px;
+  }
+  .lat-label {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
+  .lat-value {
+    font-size: 40px;
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-top: 2px;
+  }
+  .lat-value .unit { font-size: 16px; font-weight: 600; color: var(--muted); margin-left: 2px; }
+  .lat-value.off { font-size: 30px; color: var(--muted); }
+  .lat-value.down { font-size: 30px; color: var(--red); }
+  .lat-ref { text-align: right; max-width: 58%; }
+  .lat-ref-value { font-size: 13px; font-weight: 600; margin-top: 4px; line-height: 1.45; }
   .lat-bar {
     height: 6px;
-    background: var(--chip);
-    border-radius: 3px;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 999px;
     overflow: hidden;
-    margin: 4px 0 8px;
+    margin: 2px 0 8px;
   }
   .lat-bar i {
     display: block;
     height: 100%;
-    background: var(--green);
-    border-radius: 3px;
+    background: var(--accent);
+    border-radius: 999px;
+    box-shadow: 0 0 8px rgba(52, 211, 153, 0.55);
+    transition: width 0.5s ease;
   }
-  .lat-bar i.warn { background: var(--yellow); }
-  .lat-bar i.bad { background: var(--red); }
+  .lat-bar i.warn { background: var(--amber); box-shadow: 0 0 8px rgba(251, 191, 36, 0.5); }
+  .lat-bar i.bad { background: var(--red); box-shadow: 0 0 8px rgba(248, 113, 113, 0.5); }
+  .lat-status { font-size: 12.5px; color: var(--muted); margin-bottom: 4px; }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 4px; }
+  .chip {
+    font-size: 12px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    padding: 4px 11px;
+    letter-spacing: 0.01em;
+  }
+  .chip b { color: var(--text); font-weight: 700; }
+  .chip span { font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+  .row {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 13.5px;
+    padding: 7px 0;
+  }
+  .row + .row { border-top: 1px solid rgba(255, 255, 255, 0.05); }
+  .row .k { color: var(--muted); flex-shrink: 0; }
+  .row .v { text-align: right; }
   .note {
     font-size: 13px;
-    color: var(--muted);
-    border-left: 3px solid var(--yellow);
-    padding-left: 8px;
-    margin: 8px 0;
+    line-height: 1.6;
+    color: rgba(238, 242, 246, 0.85);
+    background: var(--amber-dim);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 8px 8px 0;
+    padding: 9px 12px;
+    margin: 10px 0 2px;
   }
   .note:empty { display: none; }
   .controls {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 8px;
-    margin-top: 12px;
-    padding-top: 12px;
-    border-top: 1px solid var(--card-border);
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
   }
   .controls a {
     font-size: 13px;
-    color: var(--accent);
+    font-weight: 600;
+    color: var(--accent-text);
     text-decoration: none;
+    padding: 7px 4px;
   }
-  .controls a:hover { text-decoration: underline; }
-  .controls .lbl { font-size: 13px; color: var(--muted); width: 100%; }
+  .controls a:hover { text-decoration: underline; text-underline-offset: 3px; }
+  .controls .lbl { font-size: 12px; color: var(--faint); letter-spacing: 0.08em; width: 100%; }
+
   .toast {
     position: fixed;
-    bottom: 20px;
+    bottom: 24px;
     left: 50%;
-    transform: translateX(-50%);
-    background: var(--card);
-    border: 1px solid var(--card-border);
+    transform: translateX(-50%) translateY(8px);
+    background: rgba(20, 24, 32, 0.92);
+    border: 1px solid var(--border-strong);
     color: var(--text);
-    padding: 8px 16px;
-    border-radius: 8px;
+    padding: 10px 18px;
+    border-radius: 10px;
     font-size: 14px;
+    font-weight: 500;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     opacity: 0;
-    transition: opacity 0.3s;
+    transition: opacity 0.3s ease, transform 0.3s ease;
     pointer-events: none;
-  }
-  .toast.show { opacity: 1; }
-  footer {
-    margin-top: 24px;
-    color: var(--muted);
-    font-size: 12px;
+    z-index: 50;
+    max-width: calc(100vw - 32px);
     text-align: center;
   }
-  @media (max-width: 480px) {
-    body { padding: 12px; }
-    h1 { font-size: 22px; }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+  footer {
+    margin-top: 28px;
+    color: var(--muted);
+    font-size: 12.5px;
+    line-height: 1.9;
+    text-align: center;
+  }
+
+  @media (max-width: 960px) {
+    .stats { grid-template-columns: repeat(2, 1fr); }
+  }
+  @media (max-width: 560px) {
+    .header-inner { padding: 12px 16px; }
+    .brand h1 { font-size: 18px; }
+    .wrap { padding: 18px 14px 32px; }
+    .stat { padding: 14px 16px 12px; }
+    .stat .value { font-size: 25px; }
+    .card { padding: 16px; }
+    .lat-value { font-size: 34px; }
+    #clock { font-size: 13.5px; }
   }
 </style>
 </head>
 <body>
+<header class="site-header">
+  <div class="header-inner">
+    <div class="brand">
+      <h1><span class="logo-dot"></span>服务器监看面板</h1>
+      <div class="domain">byj.cc.cd · 廊坊 → 各节点</div>
+    </div>
+    <div class="header-right">
+      <div id="clock">--:--:--</div>
+      <div class="clock-label">北京时间 · 每 60 秒自动检测</div>
+    </div>
+  </div>
+</header>
+
 <div class="wrap">
-  <header>
-    <h1>服务器监看面板</h1>
-    <div class="sub">byj.cc.cd · 廊坊 → 各节点 · 参考延迟为 2026-12-04 在 Karing 中实测</div>
-    <div class="banner" id="expiry-banner">试用金到期提醒加载中…</div>
-  </header>
+  <div class="banner" id="expiry-banner">试用金到期提醒加载中…</div>
 
   <div class="stats">
-    <div class="stat"><div class="label">在线节点</div><div class="value" id="stat-online">– / 6</div></div>
-    <div class="stat"><div class="label">每月合计费用</div><div class="value">$217.31 <small>/ 月（试用金覆盖中）</small></div></div>
-    <div class="stat"><div class="label">最快节点</div><div class="value" style="font-size:18px">Azure 日本 Hysteria2 <small>118ms</small></div></div>
+    <div class="stat accent"><div class="label">在线节点</div><div class="value" id="stat-online">– / 6</div><div class="sub" id="stat-online-sub">检测中…</div></div>
+    <div class="stat"><div class="label">每月合计费用</div><div class="value">$217.31</div><div class="sub">/ 月（试用金覆盖中）</div></div>
+    <div class="stat"><div class="label">最快节点</div><div class="value">118<span class="unit">ms</span></div><div class="sub">Azure 日本 · Hysteria2</div></div>
+    <div class="stat"><div class="label">试用金到期倒计时</div><div class="value" id="stat-expiry-value">– 天</div><div class="sub" id="stat-expiry-sub">加载中…</div></div>
   </div>
 
   <div class="toolbar">
-    <button id="refresh-btn">刷新状态</button>
+    <button id="refresh-btn">↻ 刷新状态</button>
     <span class="last-check" id="last-check">尚未检测</span>
     <span class="last-check" id="api-state"></span>
   </div>
@@ -225,6 +455,7 @@
 
   <footer>
     本页面不含任何代理链接、密码或密钥，仅展示公开的服务器信息。<br>
+    实时延迟为 Cloudflare 机房到节点的握手耗时，仅用于判断在线 / 离线，不是廊坊的真实延迟；参考延迟为 2026-12-04 在 Karing 中从廊坊实测。<br>
     实时状态由 Cloudflare Worker 检测 TCP 443 端口可达性；检测不到时显示“未知”，不伪造在线状态。
   </footer>
 </div>
@@ -368,27 +599,33 @@ function latClass(ms) {
 function renderCards() {
   grid.innerHTML = NODES.map(n => {
     const st = statusMap[n.id];
-    const dotCls = st.state === "up" ? "up" : st.state === "down" ? "down" : "unknown";
+    const pillCls = st.state === "up" ? "up" : st.state === "down" ? "down" : "unknown";
     const stateText = st.state === "up" ? "在线" : st.state === "down" ? "离线" : "未知";
     const liveText = st.state === "up" && st.ms != null
       ? "实时延迟 " + st.ms + "ms"
       : st.state === "down" ? "实时检测：无法连接" : "实时延迟：未检测到（Worker 未部署或不可达）";
+    const latValue = st.state === "up" && st.ms != null
+      ? st.ms + '<span class="unit">ms</span>'
+      : st.state === "down"
+        ? '<span class="down">离线</span>'
+        : '<span class="off">—</span>';
     const barMs = st.ms != null ? st.ms : n.refMs;
     const barPct = Math.min(100, Math.round(barMs / 800 * 100));
     const chips = n.services.map(s =>
-      '<span class="chip"><b>' + s.name + '</b> ' + s.proto + ' :' + s.port + '</span>').join("");
+      '<span class="chip"><b>' + s.name + '</b> <span>' + s.proto + ' :' + s.port + '</span></span>').join("");
     const sshBtn = n.ssh
       ? '<button class="ghost" data-copy="' + n.ssh + '">复制 SSH 命令</button>'
       : "";
     return '<div class="card" id="card-' + n.id + '">' +
-      '<div class="card-head"><span class="dot ' + dotCls + '"></span><h2>' + n.name + '</h2><span class="region">' + n.region + '</span></div>' +
-      '<div class="ip" data-copy="' + n.ip + '" title="点击复制 IP">' + n.ip + ' 📋</div>' +
-      '<div class="row"><span class="k">状态</span><span class="v">' + stateText + ' · ' + liveText + '</span></div>' +
+      '<div class="card-top"><h2>' + n.name + '</h2><span class="region">' + n.region + '</span><span class="pill ' + pillCls + '"><span class="pill-dot"></span>' + stateText + '</span></div>' +
+      '<div class="ip" data-copy="' + n.ip + '" title="点击复制 IP">' + n.ip + '<span class="copy-hint">复制</span></div>' +
+      '<div class="lat-hero"><div><div class="lat-label">实时延迟</div><div class="lat-value num">' + latValue + '</div></div>' +
+      '<div class="lat-ref"><div class="lat-label">参考延迟（廊坊）</div><div class="lat-ref-value">' + n.refLatency + '</div></div></div>' +
       '<div class="lat-bar"><i class="' + latClass(barMs) + '" style="width:' + barPct + '%"></i></div>' +
+      '<div class="lat-status">' + liveText + '</div>' +
       '<div class="chips">' + chips + '</div>' +
       '<div class="row"><span class="k">配置</span><span class="v">' + n.spec + '</span></div>' +
       '<div class="row"><span class="k">费用</span><span class="v">' + n.cost + '</span></div>' +
-      '<div class="row"><span class="k">参考延迟（廊坊）</span><span class="v">' + n.refLatency + '</span></div>' +
       '<div class="note">' + n.note + '</div>' +
       '<div class="controls"><span class="lbl">控制（跳转到控制台操作）</span>' +
       '<button class="ghost" data-copy="' + n.ip + '">复制 IP</button>' + sshBtn +
@@ -407,10 +644,16 @@ function updateSummary() {
   const ups = NODES.filter(n => statusMap[n.id].state === "up").length;
   const downs = NODES.filter(n => statusMap[n.id].state === "down").length;
   const unknowns = NODES.length - ups - downs;
-  let text = ups + " / 6 在线";
-  if (downs) text += " · " + downs + " 离线";
-  if (unknowns) text += " · " + unknowns + " 未知";
-  document.getElementById("stat-online").textContent = text;
+  document.getElementById("stat-online").textContent = ups + " / 6";
+  const sub = document.getElementById("stat-online-sub");
+  if (downs === 0 && unknowns === 0) {
+    sub.textContent = "全部在线";
+  } else {
+    const parts = [];
+    if (downs) parts.push(downs + " 离线");
+    if (unknowns) parts.push(unknowns + " 未知");
+    sub.textContent = parts.join(" · ");
+  }
 }
 
 function renderExpiryBanner() {
@@ -422,6 +665,29 @@ function renderExpiryBanner() {
   document.getElementById("expiry-banner").innerHTML =
     "<b>⚠ 试用金到期提醒：</b>" + parts.join("；") +
     "——到期前请删除对应服务器，否则可能开始扣费。";
+}
+
+function renderExpiryStat() {
+  const now = new Date();
+  let best = null;
+  CREDIT_EXPIRY.forEach(c => {
+    const days = Math.ceil((new Date(c.date + "T00:00:00+08:00") - now) / 86400000);
+    if (!best || days < best.days) best = { label: c.label, date: c.date, days };
+  });
+  if (!best) return;
+  document.getElementById("stat-expiry-value").textContent = best.days >= 0 ? best.days + " 天" : "已过期";
+  document.getElementById("stat-expiry-sub").textContent = best.label + " · " + best.date;
+}
+
+// ===== 实时时钟（北京时间）=====
+function tickClock() {
+  const el = document.getElementById("clock");
+  if (!el) return;
+  el.textContent = new Date().toLocaleString("zh-CN", {
+    timeZone: "Asia/Shanghai", hour12: false,
+    year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit"
+  });
 }
 
 // ===== 复制 =====
@@ -468,13 +734,13 @@ async function fetchStatus() {
     const t = data.checkedAt ? new Date(data.checkedAt) : new Date();
     lastCheckEl.textContent = "上次检测：" + t.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
     apiStateEl.textContent = "实时检测正常";
-    apiStateEl.style.color = "var(--green)";
+    apiStateEl.style.color = "var(--accent)";
   } catch (e) {
     // API 不可达：不伪造状态，全部保持“未知”，只显示参考延迟
     NODES.forEach(n => { statusMap[n.id] = { state: "unknown", ms: null }; });
     lastCheckEl.textContent = "上次检测：失败（状态 API 不可达，仅显示参考延迟）";
     apiStateEl.textContent = "实时检测不可用";
-    apiStateEl.style.color = "var(--yellow)";
+    apiStateEl.style.color = "var(--amber)";
   }
   renderCards();
   updateSummary();
@@ -482,8 +748,11 @@ async function fetchStatus() {
 
 document.getElementById("refresh-btn").addEventListener("click", fetchStatus);
 renderExpiryBanner();
+renderExpiryStat();
 renderCards();
 updateSummary();
+tickClock();
+setInterval(tickClock, 1000);
 fetchStatus();
 setInterval(fetchStatus, 60000);
 </script>

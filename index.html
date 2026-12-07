@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>服务器监看面板 · byj.cc.cd</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --card-border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #58a6ff;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --gray: #8b949e;
+    --chip: #21262d;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    padding: 20px;
+    line-height: 1.5;
+  }
+  .wrap { max-width: 1100px; margin: 0 auto; }
+  header { margin-bottom: 16px; }
+  h1 { font-size: 26px; margin-bottom: 4px; }
+  .sub { color: var(--muted); font-size: 14px; }
+  .banner {
+    margin-top: 12px;
+    padding: 10px 14px;
+    border: 1px solid var(--yellow);
+    border-radius: 8px;
+    background: rgba(210, 153, 34, 0.1);
+    font-size: 14px;
+  }
+  .banner b { color: var(--yellow); }
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 16px 0;
+  }
+  .stat {
+    flex: 1;
+    min-width: 140px;
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+  .stat .label { color: var(--muted); font-size: 13px; }
+  .stat .value { font-size: 22px; font-weight: 700; margin-top: 2px; }
+  .stat .value small { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .toolbar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .toolbar .last-check { color: var(--muted); font-size: 13px; }
+  button {
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 7px 14px;
+    font-size: 14px;
+    cursor: pointer;
+  }
+  button:hover { opacity: 0.85; }
+  button.ghost {
+    background: var(--chip);
+    color: var(--text);
+    border: 1px solid var(--card-border);
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .dot {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--gray);
+    flex-shrink: 0;
+  }
+  .dot.up { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .dot.down { background: var(--red); box-shadow: 0 0 6px var(--red); }
+  .dot.unknown { background: var(--gray); }
+  .card h2 { font-size: 18px; flex: 1; }
+  .region {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--chip);
+    border-radius: 4px;
+    padding: 2px 6px;
+    white-space: nowrap;
+  }
+  .ip {
+    font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    font-size: 14px;
+    color: var(--accent);
+    cursor: pointer;
+    word-break: break-all;
+  }
+  .ip:hover { text-decoration: underline; }
+  .row { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; padding: 3px 0; }
+  .row .k { color: var(--muted); flex-shrink: 0; }
+  .row .v { text-align: right; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+  .chip {
+    font-size: 12px;
+    background: var(--chip);
+    border: 1px solid var(--card-border);
+    border-radius: 20px;
+    padding: 3px 10px;
+  }
+  .chip b { color: var(--text); }
+  .lat-bar {
+    height: 6px;
+    background: var(--chip);
+    border-radius: 3px;
+    overflow: hidden;
+    margin: 4px 0 8px;
+  }
+  .lat-bar i {
+    display: block;
+    height: 100%;
+    background: var(--green);
+    border-radius: 3px;
+  }
+  .lat-bar i.warn { background: var(--yellow); }
+  .lat-bar i.bad { background: var(--red); }
+  .note {
+    font-size: 13px;
+    color: var(--muted);
+    border-left: 3px solid var(--yellow);
+    padding-left: 8px;
+    margin: 8px 0;
+  }
+  .note:empty { display: none; }
+  .controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--card-border);
+  }
+  .controls a {
+    font-size: 13px;
+    color: var(--accent);
+    text-decoration: none;
+  }
+  .controls a:hover { text-decoration: underline; }
+  .controls .lbl { font-size: 13px; color: var(--muted); width: 100%; }
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--card);
+    border: 1px solid var(--card-border);
+    color: var(--text);
+    padding: 8px 16px;
+    border-radius: 8px;
+    font-size: 14px;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; }
+  footer {
+    margin-top: 24px;
+    color: var(--muted);
+    font-size: 12px;
+    text-align: center;
+  }
+  @media (max-width: 480px) {
+    body { padding: 12px; }
+    h1 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>服务器监看面板</h1>
+    <div class="sub">byj.cc.cd · 廊坊 → 各节点 · 参考延迟为 2026-12-04 在 Karing 中实测</div>
+    <div class="banner" id="expiry-banner">试用金到期提醒加载中…</div>
+  </header>
+
+  <div class="stats">
+    <div class="stat"><div class="label">在线节点</div><div class="value" id="stat-online">– / 6</div></div>
+    <div class="stat"><div class="label">每月合计费用</div><div class="value">$217.31 <small>/ 月（试用金覆盖中）</small></div></div>
+    <div class="stat"><div class="label">最快节点</div><div class="value" style="font-size:18px">Azure 日本 Hysteria2 <small>118ms</small></div></div>
+  </div>
+
+  <div class="toolbar">
+    <button id="refresh-btn">刷新状态</button>
+    <span class="last-check" id="last-check">尚未检测</span>
+    <span class="last-check" id="api-state"></span>
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>
+    本页面不含任何代理链接、密码或密钥，仅展示公开的服务器信息。<br>
+    实时状态由 Cloudflare Worker 检测 TCP 443 端口可达性；检测不到时显示“未知”，不伪造在线状态。
+  </footer>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== 配置：实时状态 API =====
+// 把 Worker 部署好后，把下面地址改成实际的 Worker 地址，例如：
+//   https://<你的 Worker>.workers.dev/api/status
+// 也可以在 Cloudflare 里给 Worker 绑一个自定义子域名（如 server-status.byj.cc.cd），
+// 然后把这里改成 https://server-status.byj.cc.cd/api/status。
+// 如果 Worker 还没部署，页面会自动降级：只显示参考延迟，状态为“未知”。
+const STATUS_API = "https://server-status.byj.cc.cd/api/status";
+
+// ===== 节点数据（公开信息，不含任何链接、密码或密钥）=====
+const NODES = [
+  {
+    id: "azure-jp",
+    name: "Azure 日本",
+    region: "Japan East",
+    ip: "20.243.202.80",
+    spec: "Standard B2s v2 · 2 vCPU / 8 GB · Ubuntu 24.04",
+    cost: "$79.57 / 月",
+    services: [
+      { name: "VLESS", port: 443, proto: "TCP" },
+      { name: "Hysteria2", port: 8443, proto: "UDP" }
+    ],
+    refLatency: "VLESS 753ms · Hysteria2 118ms",
+    refMs: 118,
+    note: "Hysteria2 是目前最快的节点（118ms）；VLESS 较慢（753ms）。Azure 试用金 2027-01-03 到期。",
+    console: { label: "Azure Portal 控制台", url: "https://portal.azure.com" },
+    ssh: null
+  },
+  {
+    id: "azure-us",
+    name: "Azure 美国",
+    region: "West US 2",
+    ip: "40.65.83.137",
+    spec: "Standard B2s v2 · 2 vCPU / 8 GB · Ubuntu 24.04",
+    cost: "$60.74 / 月",
+    services: [
+      { name: "VLESS", port: 443, proto: "TCP" },
+      { name: "Hysteria2", port: 8443, proto: "UDP" }
+    ],
+    refLatency: "177ms",
+    refMs: 177,
+    note: "Azure 试用金 2027-01-03 到期。",
+    console: { label: "Azure Portal 控制台", url: "https://portal.azure.com" },
+    ssh: null
+  },
+  {
+    id: "vultr-tokyo",
+    name: "Vultr 东京",
+    region: "Tokyo",
+    ip: "45.76.48.168",
+    spec: "High Frequency · 2 vCPU / 4 GB / 128 GB NVMe",
+    cost: "$24 / 月",
+    services: [
+      { name: "VLESS", port: 443, proto: "TCP" },
+      { name: "Hysteria2", port: 8443, proto: "UDP" }
+    ],
+    refLatency: "约 300ms",
+    refMs: 300,
+    note: "$300 推广金约 2027-01-03 到期（未确认）。",
+    console: { label: "Vultr 控制台", url: "https://my.vultr.com" },
+    ssh: null
+  },
+  {
+    id: "vultr-singapore",
+    name: "Vultr 新加坡",
+    region: "Singapore",
+    ip: "149.28.144.129",
+    spec: "High Frequency · 2 vCPU / 4 GB / 128 GB NVMe",
+    cost: "$24 / 月",
+    services: [
+      { name: "VLESS", port: 443, proto: "TCP" },
+      { name: "Hysteria2", port: 8443, proto: "UDP" }
+    ],
+    refLatency: "约 300ms",
+    refMs: 300,
+    note: "Hysteria2 不稳定（新加坡 UDP 丢包严重，优先用 VLESS）。$300 推广金约 2027-01-03 到期（未确认）。",
+    console: { label: "Vultr 控制台", url: "https://my.vultr.com" },
+    ssh: null
+  },
+  {
+    id: "vultr-losangeles",
+    name: "Vultr 洛杉矶",
+    region: "Los Angeles",
+    ip: "207.246.104.19",
+    spec: "High Frequency · 2 vCPU / 4 GB / 128 GB NVMe",
+    cost: "$24 / 月",
+    services: [
+      { name: "VLESS", port: 443, proto: "TCP" },
+      { name: "Hysteria2", port: 8443, proto: "UDP" }
+    ],
+    refLatency: "约 300ms",
+    refMs: 300,
+    note: "$300 推广金约 2027-01-03 到期（未确认）。",
+    console: { label: "Vultr 控制台", url: "https://my.vultr.com" },
+    ssh: null
+  },
+  {
+    id: "aws-sydney",
+    name: "AWS 悉尼 Ubuntu-1",
+    region: "Sydney",
+    ip: "13.211.227.141",
+    spec: "Lightsail · 512 MB / 2 vCPU / 20 GB SSD",
+    cost: "$5 / 月",
+    services: [
+      { name: "WireGuard", port: 51820, proto: "UDP" },
+      { name: "VLESS", port: 443, proto: "TCP" },
+      { name: "Hysteria2", port: 8443, proto: "UDP" }
+    ],
+    refLatency: "268ms（12-02）→ 389ms（12-04）",
+    refMs: 389,
+    note: "最慢的节点。WireGuard 手机可用，PC 已放弃。$100 免费额度 2027-12-01 到期。",
+    console: { label: "AWS Lightsail 控制台", url: "https://lightsail.aws.amazon.com" },
+    ssh: "ssh ubuntu@13.211.227.141"
+  }
+];
+
+// 到期日（用于倒计时提醒）
+const CREDIT_EXPIRY = [
+  { label: "Azure 试用金（$200）", date: "2027-01-03" },
+  { label: "Vultr $300 推广金", date: "2027-01-03" },
+  { label: "AWS $100 免费额度", date: "2027-12-01" }
+];
+
+// ===== 渲染 =====
+const grid = document.getElementById("grid");
+const statusMap = {}; // id -> { state: 'unknown'|'up'|'down', ms: number|null }
+NODES.forEach(n => { statusMap[n.id] = { state: "unknown", ms: null }; });
+
+function latClass(ms) {
+  if (ms == null) return "";
+  if (ms < 200) return "";
+  if (ms < 350) return "warn";
+  return "bad";
+}
+
+function renderCards() {
+  grid.innerHTML = NODES.map(n => {
+    const st = statusMap[n.id];
+    const dotCls = st.state === "up" ? "up" : st.state === "down" ? "down" : "unknown";
+    const stateText = st.state === "up" ? "在线" : st.state === "down" ? "离线" : "未知";
+    const liveText = st.state === "up" && st.ms != null
+      ? "实时延迟 " + st.ms + "ms"
+      : st.state === "down" ? "实时检测：无法连接" : "实时延迟：未检测到（Worker 未部署或不可达）";
+    const barMs = st.ms != null ? st.ms : n.refMs;
+    const barPct = Math.min(100, Math.round(barMs / 800 * 100));
+    const chips = n.services.map(s =>
+      '<span class="chip"><b>' + s.name + '</b> ' + s.proto + ' :' + s.port + '</span>').join("");
+    const sshBtn = n.ssh
+      ? '<button class="ghost" data-copy="' + n.ssh + '">复制 SSH 命令</button>'
+      : "";
+    return '<div class="card" id="card-' + n.id + '">' +
+      '<div class="card-head"><span class="dot ' + dotCls + '"></span><h2>' + n.name + '</h2><span class="region">' + n.region + '</span></div>' +
+      '<div class="ip" data-copy="' + n.ip + '" title="点击复制 IP">' + n.ip + ' 📋</div>' +
+      '<div class="row"><span class="k">状态</span><span class="v">' + stateText + ' · ' + liveText + '</span></div>' +
+      '<div class="lat-bar"><i class="' + latClass(barMs) + '" style="width:' + barPct + '%"></i></div>' +
+      '<div class="chips">' + chips + '</div>' +
+      '<div class="row"><span class="k">配置</span><span class="v">' + n.spec + '</span></div>' +
+      '<div class="row"><span class="k">费用</span><span class="v">' + n.cost + '</span></div>' +
+      '<div class="row"><span class="k">参考延迟（廊坊）</span><span class="v">' + n.refLatency + '</span></div>' +
+      '<div class="note">' + n.note + '</div>' +
+      '<div class="controls"><span class="lbl">控制（跳转到控制台操作）</span>' +
+      '<button class="ghost" data-copy="' + n.ip + '">复制 IP</button>' + sshBtn +
+      '<a href="' + n.console.url + '" target="_blank" rel="noopener">' + n.console.label + ' ↗</a>' +
+      '</div>' +
+      '</div>';
+  }).join("");
+
+  // 绑定复制按钮
+  grid.querySelectorAll("[data-copy]").forEach(el => {
+    el.addEventListener("click", () => copyText(el.getAttribute("data-copy")));
+  });
+}
+
+function updateSummary() {
+  const ups = NODES.filter(n => statusMap[n.id].state === "up").length;
+  const downs = NODES.filter(n => statusMap[n.id].state === "down").length;
+  const unknowns = NODES.length - ups - downs;
+  let text = ups + " / 6 在线";
+  if (downs) text += " · " + downs + " 离线";
+  if (unknowns) text += " · " + unknowns + " 未知";
+  document.getElementById("stat-online").textContent = text;
+}
+
+function renderExpiryBanner() {
+  const now = new Date();
+  const parts = CREDIT_EXPIRY.map(c => {
+    const days = Math.ceil((new Date(c.date + "T00:00:00+08:00") - now) / 86400000);
+    return c.label + " " + c.date + " 到期" + (days >= 0 ? "（还剩 " + days + " 天）" : "（已过期）");
+  });
+  document.getElementById("expiry-banner").innerHTML =
+    "<b>⚠ 试用金到期提醒：</b>" + parts.join("；") +
+    "——到期前请删除对应服务器，否则可能开始扣费。";
+}
+
+// ===== 复制 =====
+function copyText(text) {
+  const done = () => showToast("已复制：" + text);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(done).catch(() => fallbackCopy(text, done));
+  } else {
+    fallbackCopy(text, done);
+  }
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement("textarea");
+  ta.value = text;
+  ta.style.position = "fixed";
+  ta.style.opacity = "0";
+  document.body.appendChild(ta);
+  ta.select();
+  try { document.execCommand("copy"); done(); } catch (e) { /* 忽略 */ }
+  document.body.removeChild(ta);
+}
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg;
+  t.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove("show"), 2000);
+}
+
+// ===== 实时状态检测 =====
+async function fetchStatus() {
+  const lastCheckEl = document.getElementById("last-check");
+  const apiStateEl = document.getElementById("api-state");
+  try {
+    const resp = await fetch(STATUS_API, { cache: "no-store" });
+    if (!resp.ok) throw new Error("HTTP " + resp.status);
+    const data = await resp.json();
+    (data.nodes || []).forEach(r => {
+      if (statusMap[r.id]) {
+        statusMap[r.id] = { state: r.up ? "up" : "down", ms: r.up ? r.ms : null };
+      }
+    });
+    const t = data.checkedAt ? new Date(data.checkedAt) : new Date();
+    lastCheckEl.textContent = "上次检测：" + t.toLocaleString("zh-CN", { timeZone: "Asia/Shanghai" });
+    apiStateEl.textContent = "实时检测正常";
+    apiStateEl.style.color = "var(--green)";
+  } catch (e) {
+    // API 不可达：不伪造状态，全部保持“未知”，只显示参考延迟
+    NODES.forEach(n => { statusMap[n.id] = { state: "unknown", ms: null }; });
+    lastCheckEl.textContent = "上次检测：失败（状态 API 不可达，仅显示参考延迟）";
+    apiStateEl.textContent = "实时检测不可用";
+    apiStateEl.style.color = "var(--yellow)";
+  }
+  renderCards();
+  updateSummary();
+}
+
+document.getElementById("refresh-btn").addEventListener("click", fetchStatus);
+renderExpiryBanner();
+renderCards();
+updateSummary();
+fetchStatus();
+setInterval(fetchStatus, 60000);
+</script>
+</body>
+</html>
